@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="description" content="Modern Image Cropper and Resizer Tool">
+    <title>Image Cropper & Resizer</title>
+
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQ3JvcHBlciIsInNob3J0X25hbWUiOiJDcm9wcGVyIiwiZGlzcGxheSI6InN0YW5kYWxvbmUifQ==">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#9333EA'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen transition-colors duration-300">
+
+    <nav class="w-full bg-white dark:bg-gray-800 shadow-md p-4 flex justify-between items-center z-50 relative">
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            CropMaster Pro
+        </h1>
+        <button id="themeToggleBtn" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+            <svg id="moonIcon" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            <svg id="sunIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+        </button>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-6 lg:p-8">
+        
+        <div id="uploadContainer" class="upload-area w-full max-w-3xl mx-auto mt-10 p-12 border-4 border-dashed border-gray-300 dark:border-gray-600 rounded-3xl text-center bg-white dark:bg-gray-800 shadow-xl cursor-pointer hover:border-primary transition-all group">
+            <svg class="w-20 h-20 mx-auto text-gray-400 group-hover:text-primary transition-colors mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            <h2 class="text-2xl font-semibold mb-2">Drag & Drop Image Here</h2>
+            <p class="text-gray-500 dark:text-gray-400 mb-6">Supports JPG, PNG, WEBP, GIF</p>
+            <input type="file" id="fileInput" class="hidden-input" accept="image/*">
+            <button id="browseBtn" class="bg-gradient-to-r from-primary to-secondary text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+                Browse Files
+            </button>
+        </div>
+
+        <div id="editorContainer" class="app-layout hidden-container w-full max-w-7xl mx-auto mt-6">
+            
+            <div class="grid-header bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-lg flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="text-sm">
+                    <span class="font-semibold text-primary">Original:</span> <span id="originalDims">0 x 0</span>
+                    <span class="mx-2 text-gray-400">|</span>
+                    <span class="font-semibold text-secondary">Cropped:</span> <span id="croppedDims">0 x 0</span>
+                </div>
+                <div class="flex gap-2">
+                    <button id="clearBtn" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-semibold transition">Clear & New</button>
+                </div>
+            </div>
+
+            <div class="grid-editor bg-gray-100 dark:bg-gray-950 rounded-2xl shadow-lg overflow-hidden flex items-center justify-center min-h-[400px] relative border border-gray-200 dark:border-gray-700">
+                <div id="loadingSpinner" class="hidden-container absolute inset-0 bg-white/80 dark:bg-gray-900/80 z-10 flex justify-center items-center">
+                    <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+                </div>
+                <img id="imageElement" class="max-w-full max-h-[60vh] hidden-container" src="" alt="To crop">
+            </div>
+
+            <div class="grid-preview bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-4 flex flex-col items-center">
+                <h3 class="text-lg font-semibold mb-4 w-full text-left border-b dark:border-gray-700 pb-2">Live Preview</h3>
+                <div class="preview-container overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+                    </div>
+            </div>
+
+            <div class="grid-controls bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col gap-6 overflow-y-auto max-h-[80vh]">
+                
+                <div class="control-group">
+                    <label class="block text-sm font-semibold mb-2">Aspect Ratio</label>
+                    <select id="aspectRatioSelect" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-2 focus:ring-2 focus:ring-primary outline-none">
+                        <option value="NaN">Free (Custom)</option>
+                        <option value="1">1:1 (Square)</option>
+                        <option value="1.3333333333333333">4:3</option>
+                        <option value="1.7777777777777777">16:9</option>
+                        <option value="1.5">3:2</option>
+                        <option value="0.8">Instagram Post (4:5)</option>
+                        <option value="0.5625">IG Story / Reels (9:16)</option>
+                        <option value="2.63">FB Cover (820:312)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="block text-sm font-semibold mb-2">Transform</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button id="rotateLeftBtn" class="p-2 bg-gray-100 dark:bg-gray-700 rounded hover:bg-primary hover:text-white transition" title="Rotate Left">↺</button>
+                        <button id="rotateRightBtn" class="p-2 bg-gray-100 dark:bg-gray-700 rounded hover:bg-primary hover:text-white transition" title="Rotate Right">↻</button>
+                        <button id="flipHorBtn" class="p-2 bg-gray-100 dark:bg-gray-700 rounded hover:bg-primary hover:text-white transition" title="Flip Horizontal">↔</button>
+                        <button id="flipVerBtn" class="p-2 bg-gray-100 dark:bg-gray-700 rounded hover:bg-primary hover:text-white transition" title="Flip Vertical">↕</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="block text-sm font-semibold mb-2">Zoom</label>
+                    <div class="flex items-center gap-3">
+                        <button id="zoomOutBtn" class="w-8 h-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-primary hover:text-white">-</button>
+                        <input type="range" id="zoomSlider" min="0.1" max="3" step="0.1" value="1" class="flex-1 accent-primary">
+                        <button id="zoomInBtn" class="w-8 h-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-primary hover:text-white">+</button>
+                    </div>
+                </div>
+
+                <hr class="border-gray-200 dark:border-gray-700">
+
+                <div class="control-group">
+                    <label class="block text-sm font-semibold mb-2">Resize Output (px)</label>
+                    <div class="flex gap-2 mb-2">
+                        <div class="flex-1">
+                            <input type="number" id="outWidth" placeholder="Width" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-2 focus:ring-primary">
+                        </div>
+                        <div class="flex items-center justify-center text-gray-400">×</div>
+                        <div class="flex-1">
+                            <input type="number" id="outHeight" placeholder="Height" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-2 focus:ring-primary">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="checkbox" id="lockAspectCheckbox" checked class="accent-primary w-4 h-4">
+                        Lock Aspect Ratio
+                    </label>
+                </div>
+
+                <div class="control-group">
+                    <label class="block text-sm font-semibold mb-2">Format & Quality</label>
+                    <select id="formatSelect" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-2 mb-3 outline-none focus:ring-primary">
+                        <option value="image/png">PNG (Lossless)</option>
+                        <option value="image/jpeg">JPG / JPEG</option>
+                        <option value="image/webp">WEBP</option>
+                    </select>
+                    
+                    <div id="qualityGroup" class="hidden-container">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>Low</span>
+                            <span id="qualityLabel">80%</span>
+                            <span>High</span>
+                        </div>
+                        <input type="range" id="qualitySlider" min="0.1" max="1.0" step="0.1" value="0.8" class="w-full accent-primary">
+                    </div>
+                </div>
+
+                <div class="mt-auto pt-4 flex flex-col gap-3">
+                    <button id="resetBtn" class="w-full py-3 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white rounded-xl font-bold transition">
+                        Reset Changes
+                    </button>
+                    <button id="cropDownloadBtn" class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition flex justify-center items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Crop & Download
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

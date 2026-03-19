@@ -1,0 +1,92 @@
+/* Custom CSS Reset & Utilities avoiding inline styles */
+.hidden-input {
+    display: none;
+}
+
+.hidden-container {
+    display: none !important;
+}
+
+/* Base setup for smooth transitions */
+body {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* CSS Grid layout implementation for Modular UI */
+.app-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+        "header"
+        "editor"
+        "controls"
+        "preview";
+    gap: 1.5rem;
+}
+
+/* Responsive Grid Transformation for Desktop */
+@media (min-width: 1024px) {
+    .app-layout {
+        grid-template-columns: 3fr 1fr;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas:
+            "header header"
+            "editor controls"
+            "preview controls";
+    }
+}
+
+/* Assigning elements to Grid Areas */
+.grid-header { grid-area: header; }
+.grid-editor { grid-area: editor; }
+.grid-preview { grid-area: preview; }
+.grid-controls { grid-area: controls; }
+
+/* Drag and Drop Area Hover Effect */
+.upload-area.drag-over {
+    border-color: #4F46E5; /* Tailwind primary */
+    background-color: rgba(79, 70, 229, 0.05);
+}
+
+/* Preview Container Styling */
+.preview-container {
+    width: 250px;
+    height: 250px;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Cropper.js Overrides for Modern Look */
+.cropper-view-box,
+.cropper-face {
+    border-radius: 4px;
+}
+.cropper-line, .cropper-point {
+    background-color: #4F46E5 !important;
+}
+.cropper-point {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 50%;
+}
+.cropper-center::before, .cropper-center::after {
+    background-color: #4F46E5 !important;
+}
+
+/* Toast Animation */
+.toast-enter {
+    animation: slideInUp 0.3s ease-out forwards;
+}
+.toast-exit {
+    animation: fadeOut 0.3s ease-in forwards;
+}
+
+@keyframes slideInUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
